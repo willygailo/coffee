@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <h1 class="auth-title">My Profile</h1>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="name">Name</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="name" name="name" value="{{ current_user.name }}" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="email" value="{{ current_user.email }}" disabled>
+                </div>
+                <small class="form-help">Email cannot be changed.</small>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone (optional)</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-phone"></i>
+                    <input type="text" id="phone" name="phone" value="{{ current_user.phone or '' }}" placeholder="09XX-XXX-XXXX">
+                </div>
+            </div>
+            <hr class="form-divider">
+            <h3>Change Password (optional)</h3>
+            <div class="form-group">
+                <label for="password">Current Password</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="password" name="password" placeholder="Enter current password">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="new_password">New Password</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="new_password" name="new_password" placeholder="Min. 8 chars, uppercase, lowercase, number">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Menu - Restaurant{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2>Our Menu</h2>
+            <p>Browse restaurant favorites, comfort meals, desserts, and drinks.</p>
+        </div>
+
+        <div class="menu-filter-card card mb-4">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('menu.index') }}" class="menu-filter-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if selected_category_id %}
+                    <input type="hidden" name="category" value="{{ selected_category_id }}">
+                    {% endif %}
+
+                    <div class="menu-search-group">
+                        <label class="form-label">Search</label>
+                        <div class="input-group">
+                            <i class="fas fa-search"></i>
+                            <input type="text" name="q" class="form-control" value="{{ search_query }}" placeholder="Search rice meals, sandwiches, desserts, drinks...">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Min Price</label>
+                        <input type="number" name="min_price" class="form-control" min="0" step="1" value="{{ min_price_input }}" placeholder="0">
+                    </div>
+
+                    <div>
+                        <label class="form-label">Max Price</label>
+                        <input type="number" name="max_price" class="form-control" min="0" step="1" value="{{ max_price_input }}" placeholder="500">
+                    </div>
+
+                    <div>
+                        <label class="form-label">Sort By</label>
+                        <select name="sort" class="form-control">
+                            {% for sort_value, sort_label in sort_options %}
+                            <option value="{{ sort_value }}" {% if sort == sort_value %}selected{% endif %}>{{ sort_label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="menu-filter-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-sliders-h"></i> Apply Filters
+                        </button>
+                        {% if has_active_filters %}
+                        <a href="{{ clear_filters_url }}" class="btn btn-outline">Clear</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="category-filters">
+            <a href="{{ category_urls[None] }}" class="category-btn {% if not selected_category_id %}active{% endif %}">All</a>
+            {% for category in categories %}
+            <a href="{{ category_urls[category.id] }}" class="category-btn {% if selected_category_id == category.id %}active{% endif %}">
+                {{ category.icon }} {{ category.name }}
+            </a>
+            {% endfor %}
+        </div>
+
+        <div class="menu-results-summary">
+            <div>
+                <strong>{{ result_count }}</strong> item{% if result_count != 1 %}s{% endif %} found
+                {% if search_query %}
+                    for "<strong>{{ search_query }}</strong>"
+                {% endif %}
+            </div>
+            {% if has_active_filters %}
+            <div class="menu-active-filters">
+                {% if selected_category %}
+                <span class="filter-chip"><i class="fas fa-tag"></i> {{ selected_category.name }}</span>
+                {% endif %}
+                {% if min_price_input %}
+                <span class="filter-chip">Min ₱{{ min_price_input }}</span>
+                {% endif %}
+                {% if max_price_input %}
+                <span class="filter-chip">Max ₱{{ max_price_input }}</span>
+                {% endif %}
+                {% if sort != 'featured' %}
+                <span class="filter-chip"><i class="fas fa-sort"></i> {{ selected_sort_label }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="menu-grid">
+            {% for item in items %}
+            <div class="menu-item">
+                <a href="{{ url_for('menu.detail', item_id=item.id) }}" class="menu-item-image">
+                    <img src="{{ resolve_menu_image(item) }}" alt="{{ item.name }}" loading="{{ 'eager' if loop.index <= 4 else 'lazy' }}" decoding="async" fetchpriority="{{ 'high' if loop.index <= 2 else 'low' }}" width="640" height="420" onerror="this.onerror=null;this.src='{{ placeholder_menu_image(item) }}';">
+                </a>
+                <div class="menu-item-content">
+                    <div class="menu-item-category">{{ item.category.name if item.category else 'Uncategorized' }}</div>
+                    <h3 class="menu-item-title">
+                        <a href="{{ url_for('menu.detail', item_id=item.id) }}">{{ item.name }}</a>
+                    </h3>
+                    <p class="menu-item-desc">{{ item.description }}</p>
+                    <div class="menu-item-footer">
+                        <span class="menu-item-price">₱{{ "%.0f"|format(item.price) }}</span>
+                        <span class="menu-rating" data-item-id="{{ item.id }}"></span>
+                        {% if current_user.is_authenticated %}
+                        <form action="{{ url_for('order.add_to_cart') }}" method="POST" class="add-to-cart-form" data-add-to-cart="true" data-item-name="{{ item.name }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                            <div class="quantity-stepper" role="group" aria-label="Quantity selector for {{ item.name }}">
+                                <button type="button" class="quantity-step-btn" data-step="-1" aria-label="Decrease quantity">-</button>
+                                <input type="number" name="quantity" value="1" min="1" max="10" class="quantity-input" inputmode="numeric">
+                                <button type="button" class="quantity-step-btn" data-step="1" aria-label="Increase quantity">+</button>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </form>
+                        {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% if not items %}
+        <div class="empty-state">
+            <i class="fas fa-utensils"></i>
+            <h3>No items matched your filters</h3>
+            <p>Try another keyword, category, or price range.</p>
+            {% if has_active_filters %}
+            <a href="{{ clear_filters_url }}" class="btn btn-primary">Reset Filters</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+const ratingElements = Array.from(document.querySelectorAll('.menu-rating'));
+const itemIds = Array.from(new Set(ratingElements
+    .map((el) => Number.parseInt(el.dataset.itemId, 10))
+    .filter((id) => Number.isInteger(id) && id > 0)));
+
+if (itemIds.length > 0) {
+    const params = new URLSearchParams({ ids: itemIds.join(',') });
+    fetch(`/api/menu/ratings?${params.toString()}`)
+        .then((res) => res.json())
+        .then((ratings) => {
+            ratingElements.forEach((el) => {
+                const itemId = el.dataset.itemId;
+                const itemRating = ratings[itemId];
+                if (itemRating && itemRating.count > 0) {
+                    el.innerHTML = `<span style="color: var(--warning); font-size: 12px;"><i class="fas fa-star"></i> ${itemRating.average} (${itemRating.count})</span>`;
+                }
+            });
+        })
+        .catch(() => {});
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Restaurant{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background:
+        linear-gradient(135deg, rgba(43, 24, 12, 0.82) 0%, rgba(92, 53, 29, 0.78) 55%, rgba(25, 15, 9, 0.84) 100%),
+        url('{{ url_for("static", filename="images/menu/tapa-rice.jpg") }}') center 35% / cover no-repeat;
+    color: var(--white);
+    padding: 140px 0 100px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+}
+
+.hero-section .container {
+    position: relative;
+    z-index: 1;
+}
+
+.hero-section h1 {
+    font-size: 56px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.hero-section p {
+    font-size: 22px;
+    opacity: 0.95;
+    margin-bottom: 40px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.hero-buttons .btn {
+    padding: 16px 36px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+}
+
+.hero-buttons .btn-primary {
+    background: var(--white);
+    color: var(--primary);
+    border: none;
+}
+
+.hero-buttons .btn-primary:hover {
+    background: var(--secondary);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.hero-buttons .btn-outline {
+    border: 2px solid var(--white);
+    color: var(--white);
+    background: transparent;
+}
+
+.hero-buttons .btn-outline:hover {
+    background: var(--white);
+    color: var(--primary);
+}
+
+.features-section {
+    padding: 80px 0;
+    background: var(--light-gray);
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+}
+
+.feature-card {
+    background: var(--white);
+    padding: 40px 30px;
+    border-radius: var(--radius);
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: all 0.3s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-hover);
+}
+
+.feature-card i {
+    font-size: 48px;
+    color: var(--primary);
+    margin-bottom: 20px;
+}
+
+.feature-card h3 {
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+.feature-card p {
+    color: var(--gray);
+    font-size: 14px;
+    margin: 0;
+}
+
+.featured-menu-section {
+    padding: 80px 0;
+}
+
+.section-header {
+    text-align: center;
+    margin-bottom: 50px;
+}
+
+.section-header h2 {
+    font-size: 40px;
+    margin-bottom: 16px;
+}
+
+.section-header p {
+    color: var(--gray);
+    font-size: 18px;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.testimonials-section {
+    background: var(--primary);
+    color: var(--white);
+    padding: 80px 0;
+}
+
+.testimonials-section .section-header h2,
+.testimonials-section .section-header p {
+    color: var(--white);
+}
+
+.testimonial-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+}
+
+.testimonial-card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    padding: 30px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.testimonial-card p {
+    font-style: italic;
+    opacity: 0.9;
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.testimonial-author {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.testimonial-author i {
+    font-size: 24px;
+}
+
+.cta-section {
+    padding: 100px 0;
+    background: linear-gradient(135deg, var(--secondary) 0%, var(--primary-dark) 100%);
+    text-align: center;
+    color: var(--white);
+}
+
+.cta-section h2 {
+    font-size: 42px;
+    margin-bottom: 20px;
+}
+
+.cta-section p {
+    font-size: 18px;
+    opacity: 0.9;
+    margin-bottom: 30px;
+}
+
+@media (max-width: 992px) {
+    .hero-section h1 {
+        font-size: 42px;
+    }
+    
+    .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .testimonial-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 576px) {
+    .hero-section h1 {
+        font-size: 32px;
+    }
+    
+    .hero-section p {
+        font-size: 16px;
+    }
+    
+    .features-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .hero-buttons {
+        flex-direction: column;
+    }
+    
+    .hero-buttons .btn {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <h1>Welcome to Our Restaurant</h1>
+        <p>Enjoy freshly prepared dishes, signature drinks, and warm hospitality in a space made for relaxed dining.</p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('menu.index') }}" class="btn btn-primary"><i class="fas fa-utensils"></i> View Menu</a>
+            <a href="{{ url_for('reservation.index') }}" class="btn btn-outline"><i class="fas fa-calendar"></i> Reserve a Table</a>
+        </div>
+    </div>
+</div>
+
+<div class="features-section">
+    <div class="container">
+        <div class="features-grid">
+            <div class="feature-card">
+                <i class="fas fa-utensils"></i>
+                <h3>Signature Dishes</h3>
+                <p>Freshly prepared meals with balanced flavors and generous portions</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-cake-candles"></i>
+                <h3>Fresh Desserts</h3>
+                <p>Sweet finishes and light bites that round out every meal</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-chair"></i>
+                <h3>Comfortable Dining</h3>
+                <p>A relaxed space for casual lunches, dinners, and meetups</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-calendar-check"></i>
+                <h3>Easy Reservations</h3>
+                <p>Book ahead for family meals, dates, and small celebrations</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="featured-menu-section">
+    <div class="container">
+        <div class="section-header">
+            <h2>Popular Choices</h2>
+            <p>Guest favorites from our kitchen and drinks menu</p>
+        </div>
+        <div class="menu-grid">
+            {% for item in featured_items[:4] %}
+            <div class="menu-item">
+                <a href="{{ url_for('menu.detail', item_id=item.id) }}" class="menu-item-image">
+                    <img src="{{ resolve_menu_image(item) }}" alt="{{ item.name }}" loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async" fetchpriority="{{ 'high' if loop.first else 'low' }}" width="640" height="420" onerror="this.onerror=null;this.src='{{ placeholder_menu_image(item) }}';">
+                </a>
+                <div class="menu-item-content">
+                    <div class="menu-item-category">{{ item.category.name if item.category else 'Uncategorized' }}</div>
+                    <h3 class="menu-item-title">
+                        <a href="{{ url_for('menu.detail', item_id=item.id) }}">{{ item.name }}</a>
+                    </h3>
+                    <p class="menu-item-desc">{{ item.description }}</p>
+                    <div class="menu-item-footer">
+                        <span class="menu-item-price">₱{{ "%.0f"|format(item.price) }}</span>
+                        {% if current_user.is_authenticated %}
+                        <form action="{{ url_for('order.add_to_cart') }}" method="POST" class="add-to-cart-form" data-add-to-cart="true" data-item-name="{{ item.name }}">
+                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                            <div class="quantity-stepper" role="group" aria-label="Quantity selector for {{ item.name }}">
+                                <button type="button" class="quantity-step-btn" data-step="-1" aria-label="Decrease quantity">-</button>
+                                <input type="number" name="quantity" value="1" min="1" max="10" class="quantity-input" inputmode="numeric">
+                                <button type="button" class="quantity-step-btn" data-step="1" aria-label="Increase quantity">+</button>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="{{ url_for('menu.index') }}" class="btn btn-primary">View Full Menu</a>
+        </div>
+    </div>
+</div>
+
+<div class="testimonials-section">
+    <div class="container">
+        <div class="section-header">
+            <h2>What Our Customers Say</h2>
+            <p>Feedback from our valued guests</p>
+        </div>
+        <div class="testimonial-grid">
+            <div class="testimonial-card">
+                <p>"The food arrived hot, the portions were satisfying, and the staff stayed attentive the whole time."</p>
+                <div class="testimonial-author">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Maria Santos</span>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <p>"Easy to reserve, clean dining area, and a menu that works well for both family meals and quick catch-ups."</p>
+                <div class="testimonial-author">
+                    <i class="fas fa-user-circle"></i>
+                    <span>John Reyes</span>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <p>"A reliable spot for lunch or dinner. Service was smooth, and everyone in our group found something they enjoyed."</p>
+                <div class="testimonial-author">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Sarah Lee</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="cta-section">
+    <div class="container">
+        <h2>Ready for Your Next Meal?</h2>
+        <p>Reserve a table and enjoy a comfortable restaurant experience with family and friends.</p>
+        <a href="{{ url_for('reservation.index') }}" class="btn btn-primary" style="background: var(--white); color: var(--primary);">Book a Table</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+<nav class="navbar">
+    <div class="container">
+        <a href="{{ url_for('index') }}" class="navbar-brand">
+            <i class="fas fa-utensils"></i>
+            Restaurant
+        </a>
+        
+        <button type="button" class="navbar-toggle" aria-label="Toggle navigation" aria-controls="navbarMenu" aria-expanded="false">
+            <i class="fas fa-bars"></i>
+        </button>
+        
+        <div class="navbar-menu" id="navbarMenu">
+            <div class="navbar-links">
+                <a href="{{ url_for('menu.index') }}" class="{% if request.endpoint == 'menu.index' %}active{% endif %}">Menu</a>
+                <a href="{{ url_for('reservation.index') }}" class="{% if request.endpoint in ['reservation.index', 'reservation.create'] %}active{% endif %}">Reservations</a>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="navbar-admin {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                            <i class="fas fa-gauge-high"></i> Admin Dashboard
+                        </a>
+                        <a href="{{ url_for('admin.manage_orders') }}" class="{% if request.endpoint == 'admin.manage_orders' %}active{% endif %}">
+                            Orders
+                        </a>
+                        <a href="{{ url_for('admin.manage_reservations') }}" class="{% if request.endpoint == 'admin.manage_reservations' %}active{% endif %}">
+                            Reservations
+                        </a>
+                        <a href="{{ url_for('admin.manage_menu') }}" class="{% if request.endpoint in ['admin.manage_menu', 'admin.edit_menu_item'] %}active{% endif %}">
+                            Menu Admin
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('order.user_dashboard') }}" class="{% if request.endpoint == 'order.user_dashboard' %}active{% endif %}">Dashboard</a>
+                        <a href="{{ url_for('order.my_orders') }}" class="{% if request.endpoint == 'order.my_orders' %}active{% endif %}">My Orders</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="navbar-actions">
+                {% if current_user.is_authenticated %}
+                    <span class="navbar-user">
+                        <i class="fas fa-user-circle"></i>
+                        {{ current_user.name }}{% if current_user.is_admin %} • Admin{% endif %}
+                    </span>
+                    {% if not current_user.is_admin %}
+                    <a href="{{ url_for('order.cart') }}" class="cart-badge {% if request.endpoint in ['order.cart', 'order.checkout'] %}active{% endif %}" aria-label="Cart">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span id="cartCount">{{ cart_quantity() }}</span>
+                    </a>
+                    <a href="{{ url_for('order.checkout') }}" class="btn btn-primary btn-sm">Checkout</a>
+                    {% endif %}
+                    <a href="{{ url_for('auth.profile') }}" class="btn btn-outline btn-sm">Profile</a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>

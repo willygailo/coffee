@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}My Reservations - Restaurant{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2>My Reservations</h2>
+            <p>Review your upcoming and previous table bookings</p>
+        </div>
+
+        {% if reservations %}
+        <div class="reservation-list">
+            {% for reservation in reservations %}
+            <div class="order-card">
+                <div class="order-header">
+                    <div>
+                        <div class="order-id">{{ reservation.name }}</div>
+                        <div class="order-date">Booked on {{ reservation.created_at.strftime('%B %d, %Y - %I:%M %p') }}</div>
+                    </div>
+                    <span class="badge 
+                        {% if reservation.status == 'pending' %}badge-warning
+                        {% elif reservation.status == 'confirmed' %}badge-success
+                        {% elif reservation.status == 'completed' %}badge-success
+                        {% else %}badge-error{% endif %}">
+                        {{ reservation.status|title }}
+                    </span>
+                </div>
+
+                <div class="reservation-meta">
+                    <div class="reservation-meta-item">
+                        <strong>Date</strong>
+                        <span>{{ reservation.date.strftime('%B %d, %Y') }}</span>
+                    </div>
+                    <div class="reservation-meta-item">
+                        <strong>Time</strong>
+                        <span>{{ reservation.time.strftime('%I:%M %p') }}</span>
+                    </div>
+                    <div class="reservation-meta-item">
+                        <strong>Guests</strong>
+                        <span>{{ reservation.guests }}</span>
+                    </div>
+                    <div class="reservation-meta-item">
+                        <strong>Phone</strong>
+                        <span>{{ reservation.phone }}</span>
+                    </div>
+                </div>
+
+                {% if reservation.notes %}
+                <div class="reservation-notes">
+                    <strong>Notes:</strong> {{ reservation.notes }}
+                </div>
+                {% endif %}
+                
+                {% if reservation.status == 'pending' %}
+                <div class="mt-3">
+                    <a href="{{ url_for('reservation.cancel_reservation', res_id=reservation.id) }}" class="btn btn-sm" style="background: var(--error); color: white;" onclick="return confirm('Cancel this reservation?')">
+                        <i class="fas fa-times"></i> Cancel Reservation
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-calendar-alt"></i>
+            <h3>No reservations yet</h3>
+            <p>Book a table and it will appear here.</p>
+            <a href="{{ url_for('reservation.index') }}" class="btn btn-primary">Reserve Now</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

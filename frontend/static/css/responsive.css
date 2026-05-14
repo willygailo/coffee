@@ -1,0 +1,417 @@
+@media (max-width: 992px) {
+    .analytics-grid,
+    .dashboard-charts {
+        grid-template-columns: 1fr;
+    }
+
+    .analytics-panel-header,
+    .analytics-list-row,
+    .analytics-list-top,
+    .order-card-footer {
+        align-items: flex-start;
+    }
+
+    .analytics-panel-header,
+    .analytics-list-row,
+    .order-card-footer {
+        flex-direction: column;
+    }
+
+    .analytics-list-row > div:last-child {
+        width: 100%;
+        text-align: left !important;
+    }
+
+    .order-card-actions,
+    .order-admin-actions,
+    .reservation-admin-actions,
+    .dashboard-action-row {
+        width: 100%;
+    }
+
+    .order-card-actions {
+        justify-content: flex-start;
+    }
+
+    .order-card-actions .btn,
+    .order-admin-actions .btn,
+    .reservation-admin-actions .btn,
+    .dashboard-action-row .btn {
+        flex: 1 1 180px;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 0 16px;
+    }
+
+    .btn {
+        padding: 10px 18px;
+        font-size: 13px;
+    }
+
+    h1 { font-size: 24px; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 18px; }
+
+    .navbar {
+        height: 70px;
+    }
+
+    .navbar-brand {
+        font-size: 20px;
+    }
+
+    .navbar-brand i {
+        font-size: 24px;
+    }
+
+    .main-content {
+        padding-top: 70px;
+    }
+
+    .page-header {
+        padding: 40px 0;
+    }
+
+    .page-header h1 {
+        font-size: 24px;
+    }
+
+    .auth-card {
+        padding: 24px;
+    }
+
+    .cart-item-image {
+        width: 60px;
+        height: 60px;
+    }
+
+    .quantity-control {
+        gap: 8px;
+    }
+
+    .quantity-btn {
+        width: 30px;
+        height: 30px;
+    }
+
+    .cart-summary {
+        padding: 20px;
+    }
+
+    .order-header {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+    }
+
+    .order-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .order-item > span:last-child {
+        align-self: flex-end;
+    }
+
+    .order-total {
+        width: 100%;
+    }
+
+    .status-filter-row .btn {
+        flex: 1 1 calc(50% - 12px);
+    }
+
+    .order-card-actions .btn,
+    .order-admin-actions .btn,
+    .reservation-admin-actions .btn,
+    .order-admin-actions .form-control,
+    .reservation-admin-actions .form-control {
+        width: 100%;
+    }
+
+    .menu-filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .menu-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: stretch;
+    }
+
+    .menu-filter-actions .btn {
+        flex: 1;
+    }
+
+    .menu-results-summary {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .menu-active-filters {
+        justify-content: flex-start;
+    }
+
+    .analytics-day-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .analytics-day-meta {
+        text-align: left;
+    }
+
+    .details-card {
+        grid-template-columns: 1fr;
+    }
+
+    .details-card-body {
+        padding: 24px;
+    }
+
+    .reservation-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-header {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .reservation-form {
+        padding: 20px;
+    }
+
+    .cart-page {
+        padding: 0;
+    }
+
+    .cart-table-shell {
+        overflow: visible;
+    }
+
+    .cart-table {
+        min-width: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .cart-table,
+    .cart-table thead,
+    .cart-table tbody,
+    .cart-table th,
+    .cart-table td,
+    .cart-table tr {
+        display: block;
+        width: 100%;
+    }
+
+    .cart-table thead {
+        display: none;
+    }
+
+    .cart-table tbody {
+        display: grid;
+        gap: 16px;
+    }
+
+    .cart-item {
+        background: var(--white);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px;
+        border: 1px solid rgba(111, 78, 55, 0.08);
+        border-bottom: none;
+    }
+
+    .cart-table td {
+        padding: 0;
+        margin-top: 14px;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .cart-table td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--gray);
+    }
+
+    .cart-table td:first-child {
+        margin-top: 0;
+        display: block;
+    }
+
+    .cart-table td:first-child::before,
+    .cart-table td:last-child::before {
+        display: none;
+    }
+
+    .cart-table td:last-child {
+        justify-content: flex-end;
+    }
+
+    .cart-table td:nth-child(3) {
+        display: flex;
+    }
+
+    .cart-remove-btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: rgba(244, 67, 54, 0.1);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .footer {
+        padding: 30px 0 16px;
+    }
+
+    .footer-section {
+        margin-bottom: 24px;
+    }
+
+    .flash-messages {
+        right: 10px;
+        left: 10px;
+        max-width: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
+    }
+
+    .menu-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .menu-filter-form {
+        grid-template-columns: 1fr;
+    }
+
+    .analytics-metric-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .status-filter-row .btn,
+    .dashboard-action-row .btn {
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    .menu-item-content {
+        padding: 16px;
+    }
+
+    .menu-item-title {
+        font-size: 16px;
+    }
+
+    .menu-item-price {
+        font-size: 18px;
+    }
+
+    .category-filters {
+        gap: 8px;
+    }
+
+    .category-btn {
+        padding: 8px 14px;
+        font-size: 12px;
+    }
+
+    .checkout-form {
+        padding: 20px;
+    }
+
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-control {
+        padding: 12px 14px;
+        font-size: 14px;
+    }
+
+    .cart-page {
+        padding: 0 8px;
+    }
+
+    .cart-remove-btn {
+        padding: 8px;
+    }
+}
+
+@media (hover: none) {
+    .btn:active {
+        transform: scale(0.98);
+    }
+
+    .menu-item:active {
+        transform: scale(0.98);
+    }
+
+    .card:active {
+        transform: scale(0.98);
+    }
+
+    .quantity-btn:active {
+        background: var(--primary);
+        color: var(--white);
+    }
+}
+
+@supports (-webkit-touch-callout: none) {
+    body {
+        min-height: -webkit-fill-available;
+    }
+
+    .navbar {
+        padding-top: env(safe-area-inset-top);
+    }
+
+    .main-content {
+        padding-top: calc(70px + env(safe-area-inset-top));
+    }
+}
+
+.touch-friendly {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+input[type="date"],
+input[type="time"] {
+    font-family: inherit;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--light-gray);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--gray);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+}

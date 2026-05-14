@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders - Restaurant{% endblock %}
+
+{% block extra_css %}
+<style>
+.order-tracking {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--light-gray);
+    border-radius: var(--radius-sm);
+}
+.tracking-steps {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+}
+.tracking-step {
+    text-align: center;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+}
+.tracking-step i {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--light-gray);
+    color: var(--gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 8px;
+    font-size: 16px;
+}
+.tracking-step.completed i {
+    background: var(--success);
+    color: var(--white);
+}
+.tracking-step.active i {
+    background: var(--primary);
+    color: var(--white);
+    animation: pulse 2s infinite;
+}
+.tracking-step span {
+    font-size: 12px;
+    color: var(--gray);
+}
+.tracking-step.completed span,
+.tracking-step.active span {
+    color: var(--dark);
+    font-weight: 600;
+}
+.tracking-line {
+    position: absolute;
+    top: 20px;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: var(--light-gray);
+    z-index: 0;
+}
+.tracking-line-fill {
+    height: 100%;
+    background: var(--success);
+    transition: width 0.3s ease;
+}
+
+@media (max-width: 768px) {
+    .tracking-steps {
+        gap: 12px;
+        align-items: flex-start;
+    }
+
+    .tracking-line {
+        left: 52px;
+        right: 52px;
+    }
+
+    .tracking-step span {
+        display: block;
+        line-height: 1.3;
+    }
+}
+
+@media (max-width: 560px) {
+    .tracking-steps {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tracking-line {
+        display: none;
+    }
+
+    .tracking-step {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+    }
+
+    .tracking-step i {
+        margin: 0;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2>My Orders</h2>
+            <p>Track your order history</p>
+        </div>
+        
+        {% if orders %}
+        <div class="gap-2">
+            {% for order in orders %}
+            <div class="order-card">
+                <div class="order-header">
+                    <div>
+                        <div class="order-id">Order #{{ order.id }}</div>
+                        <div class="order-date">{{ order.created_at.strftime('%B %d, %Y - %I:%M %p') }}</div>
+                    </div>
+                    <span class="badge 
+                        {% if order.status == 'pending' %}badge-warning
+                        {% elif order.status == 'confirmed' %}badge-success
+                        {% elif order.status == 'completed' %}badge-success
+                        {% else %}badge-error{% endif %}">
+                        {{ order.status|title }}
+                    </span>
+                </div>
+                
+                <div class="order-items">
+                    {% for item in order.items %}
+                    <div class="order-item">
+                        {% set order_item_image = resolve_menu_image(item.menu_item) if item.menu_item else placeholder_menu_image(item.item_name) %}
+                        <div class="order-item-main">
+                            <div class="order-item-thumb">
+                                <img src="{{ order_item_image }}" alt="{{ item.item_name }}" loading="lazy" decoding="async" fetchpriority="low" width="56" height="56" onerror="this.onerror=null;this.src='{{ placeholder_menu_image(item.item_name) }}';">
+                            </div>
+                            <div>
+                                <div>{{ item.item_name }}</div>
+                                <div class="order-item-meta">Qty: {{ item.quantity }}</div>
+                            </div>
+                        </div>
+                        <span>₱{{ "%.0f"|format(item.price * item.quantity) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if order.status != 'cancelled' %}
+                <div class="order-tracking" id="tracking-{{ order.id }}">
+                    <div class="tracking-steps">
+                        <div class="tracking-line">
+                            <div
+                                class="tracking-line-fill"
+                                id="line-{{ order.id }}"
+                                style="width: {% if order.status == 'completed' %}100%{% elif order.status == 'confirmed' %}50%{% else %}0%{% endif %};"
+                            ></div>
+                        </div>
+                        <div class="tracking-step {% if order.status == 'pending' %}active{% elif order.status in ['confirmed', 'completed'] %}completed{% endif %}" data-step="0">
+                            <i class="fas fa-shopping-cart"></i>
+                            <span>Placed</span>
+                        </div>
+                        <div class="tracking-step {% if order.status == 'confirmed' %}active{% elif order.status == 'completed' %}completed{% endif %}" data-step="1">
+                            <i class="fas fa-fire"></i>
+                            <span>Preparing</span>
+                        </div>
+                        <div class="tracking-step {% if order.status == 'completed' %}completed{% endif %}" data-step="2">
+                            <i class="fas fa-check"></i>
+                            <span>Ready</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="order-card-footer mt-3">
+                    <div class="order-total">
+                        <span>Total</span>
+                        <span>₱{{ "%.0f"|format(order.total) }}</span>
+                    </div>
+                    <div class="order-card-actions">
+                        {% if order.status != 'cancelled' %}
+                        <a href="{{ url_for('order.reorder', order_id=order.id) }}" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-redo"></i> Reorder
+                        </a>
+                        {% endif %}
+                        {% if order.status == 'pending' %}
+                        <a href="{{ url_for('order.cancel_order', order_id=order.id) }}" class="btn btn-sm" style="background: var(--error); color: white;" onclick="return confirm('Cancel this order?')">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-box"></i>
+            <h3>No orders yet</h3>
+            <p>Start ordering from our delicious menu!</p>
+            <a href="{{ url_for('menu.index') }}" class="btn btn-primary">Browse Menu</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

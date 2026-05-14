@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+    gap: 20px;
+    padding: 28px;
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at top right, rgba(255, 111, 0, 0.18), transparent 38%),
+        linear-gradient(135deg, #2f2117 0%, #6f4e37 55%, #a56a43 100%);
+    color: var(--white);
+    box-shadow: var(--shadow-hover);
+    margin-bottom: 24px;
+}
+
+.admin-hero-copy h2 {
+    font-size: 34px;
+    line-height: 1.1;
+    margin-bottom: 12px;
+}
+
+.admin-hero-copy p {
+    color: rgba(255, 255, 255, 0.84);
+    max-width: 640px;
+    margin-bottom: 18px;
+}
+
+.admin-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+}
+
+.admin-hero-meta {
+    display: grid;
+    gap: 14px;
+}
+
+.admin-meta-card {
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(4px);
+}
+
+.admin-meta-card span {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 6px;
+}
+
+.admin-meta-card strong {
+    display: block;
+    font-size: 22px;
+}
+
+.auto-refresh-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.refresh-dot {
+    width: 8px;
+    height: 8px;
+    background: #7ff5a7;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+.admin-summary-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.admin-summary-card::after {
+    content: "";
+    position: absolute;
+    inset: auto -18px -18px auto;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(111, 78, 55, 0.08);
+}
+
+.admin-summary-card .card-body {
+    position: relative;
+    z-index: 1;
+}
+
+.admin-summary-label {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gray);
+}
+
+.admin-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.admin-cta-row .btn {
+    flex: 1 1 220px;
+}
+
+.admin-focus-list,
+.admin-stream-list,
+.admin-review-list {
+    display: grid;
+    gap: 14px;
+}
+
+.admin-focus-row,
+.admin-stream-card,
+.admin-review-card {
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--light-gray);
+}
+
+.admin-focus-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+}
+
+.admin-focus-copy strong,
+.admin-stream-main strong,
+.admin-review-card strong {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.admin-focus-copy span,
+.admin-stream-main span,
+.admin-review-card p,
+.admin-review-meta {
+    font-size: 13px;
+    color: var(--gray);
+}
+
+.admin-focus-count {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.admin-focus-count strong {
+    display: block;
+    font-size: 24px;
+    color: var(--primary);
+}
+
+.admin-service-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.admin-service-metric {
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    background: var(--light-gray);
+}
+
+.admin-service-metric span {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gray);
+}
+
+.admin-service-metric strong {
+    font-size: 24px;
+    color: var(--primary);
+}
+
+.admin-stream-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.admin-stream-main {
+    min-width: 0;
+}
+
+.admin-stream-meta {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.admin-stream-meta strong {
+    display: block;
+}
+
+.admin-review-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-review-card p {
+    margin: 0 0 10px;
+}
+
+.admin-panel-footer {
+    margin-top: 18px;
+}
+
+.dashboard-charts {
+    margin-top: 24px;
+}
+
+.chart-panel {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+}
+
+.chart-panel h3 {
+    margin-bottom: 20px;
+}
+
+.chart-container {
+    position: relative;
+    height: 280px;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+
+@media (max-width: 992px) {
+    .admin-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-hero-copy h2 {
+        font-size: 30px;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-hero {
+        padding: 22px;
+        border-radius: 20px;
+    }
+
+    .admin-hero-copy h2 {
+        font-size: 26px;
+    }
+
+    .admin-service-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-stream-card,
+    .admin-focus-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .admin-stream-meta,
+    .admin-focus-count {
+        text-align: left;
+    }
+
+    .admin-meta-card strong {
+        font-size: 20px;
+    }
+
+    .chart-container {
+        height: 220px;
+    }
+}
+
+@media (max-width: 560px) {
+    .admin-cta-row .btn {
+        flex-basis: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="admin-hero">
+            <div class="admin-hero-copy">
+                <div class="admin-hero-kicker">
+                    <i class="fas fa-shield-halved"></i>
+                    Admin Control Center
+                </div>
+                <h2>Run the shop from one dashboard.</h2>
+                <p>
+                    This admin view is focused on operations first: live order queues, reservation handling,
+                    dining capacity, and customer signals you need to monitor daily.
+                </p>
+                <div class="auto-refresh-indicator">
+                    <span class="refresh-dot"></span>
+                    <span>Auto-refresh every 30 seconds</span>
+                </div>
+            </div>
+
+            <div class="admin-hero-meta">
+                <div class="admin-meta-card">
+                    <span>Signed In As</span>
+                    <strong>{{ current_user.name }}</strong>
+                    <small>{{ current_user.email }}</small>
+                </div>
+                <div class="admin-meta-card">
+                    <span>Open Admin Tasks</span>
+                    <strong>{{ admin_action_count }}</strong>
+                    <small>{{ pending_orders }} order queue, {{ pending_reservations }} booking queue</small>
+                </div>
+                <div class="admin-meta-card">
+                    <span>Today At A Glance</span>
+                    <strong>{{ today_orders }} orders / {{ today_reservations }} bookings</strong>
+                    <small>Revenue today: ₱{{ "%.0f"|format(today_revenue) }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-4 mb-4">
+            <div class="card admin-summary-card">
+                <div class="card-body">
+                    <i class="fas fa-bell-concierge" style="font-size: 30px; color: var(--accent);"></i>
+                    <h3 class="mt-2">{{ active_orders }}</h3>
+                    <span class="admin-summary-label">Live Orders</span>
+                    <p>{{ pending_orders }} waiting for admin action</p>
+                </div>
+            </div>
+            <div class="card admin-summary-card">
+                <div class="card-body">
+                    <i class="fas fa-calendar-day" style="font-size: 30px; color: var(--success);"></i>
+                    <h3 class="mt-2">{{ pending_reservations }}</h3>
+                    <span class="admin-summary-label">Pending Reservations</span>
+                    <p>{{ today_guest_count }} guests scheduled today</p>
+                </div>
+            </div>
+            <div class="card admin-summary-card">
+                <div class="card-body">
+                    <i class="fas fa-users" style="font-size: 30px; color: var(--primary);"></i>
+                    <h3 class="mt-2">{{ total_customers }}</h3>
+                    <span class="admin-summary-label">Registered Customers</span>
+                    <p>Accounts actively using orders and reservations</p>
+                </div>
+            </div>
+            <div class="card admin-summary-card">
+                <div class="card-body">
+                    <i class="fas fa-chair" style="font-size: 30px; color: var(--warning);"></i>
+                    <h3 class="mt-2">{{ available_tables }}/{{ total_tables }}</h3>
+                    <span class="admin-summary-label">Tables Ready</span>
+                    <p>{{ seating_capacity }} available seats configured</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-cta-row">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary"><i class="fas fa-gauge-high"></i> Overview</a>
+            <a href="{{ url_for('admin.manage_orders') }}" class="btn btn-secondary"><i class="fas fa-list-check"></i> Manage Orders</a>
+            <a href="{{ url_for('admin.manage_reservations') }}" class="btn btn-secondary"><i class="fas fa-calendar-check"></i> Manage Reservations</a>
+            <a href="{{ url_for('admin.manage_menu') }}" class="btn btn-secondary"><i class="fas fa-pen-to-square"></i> Manage Menu</a>
+        </div>
+
+        <div class="analytics-grid mb-4">
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Needs Attention</h3>
+                    {% if admin_action_count %}
+                    <span class="badge badge-warning">{{ admin_action_count }} open</span>
+                    {% else %}
+                    <span class="badge badge-success">All caught up</span>
+                    {% endif %}
+                </div>
+                <div class="admin-focus-list">
+                    <div class="admin-focus-row">
+                        <div class="admin-focus-copy">
+                            <strong>Order queue</strong>
+                            <span>Review new orders and move them into preparation or completion.</span>
+                        </div>
+                        <div class="admin-focus-count">
+                            <strong>{{ pending_orders }}</strong>
+                            <span>pending</span>
+                        </div>
+                    </div>
+                    <div class="admin-focus-row">
+                        <div class="admin-focus-copy">
+                            <strong>Reservation approvals</strong>
+                            <span>Confirm incoming bookings so guests can be seated on time.</span>
+                        </div>
+                        <div class="admin-focus-count">
+                            <strong>{{ pending_reservations }}</strong>
+                            <span>awaiting confirmation</span>
+                        </div>
+                    </div>
+                    <div class="admin-focus-row">
+                        <div class="admin-focus-copy">
+                            <strong>Guest readiness</strong>
+                            <span>Keep tables open and reservations confirmed for incoming guests.</span>
+                        </div>
+                        <div class="admin-focus-count">
+                            <strong>{{ available_tables }}/{{ total_tables }}</strong>
+                            <span>tables ready</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Today's Service Board</h3>
+                    <span class="badge badge-success">{{ total_customers }} customers</span>
+                </div>
+                <div class="admin-service-grid">
+                    <div class="admin-service-metric">
+                        <span>Orders Today</span>
+                        <strong>{{ today_orders }}</strong>
+                    </div>
+                    <div class="admin-service-metric">
+                        <span>Revenue Today</span>
+                        <strong>₱{{ "%.0f"|format(today_revenue) }}</strong>
+                    </div>
+                    <div class="admin-service-metric">
+                        <span>Bookings Today</span>
+                        <strong>{{ today_reservations }}</strong>
+                    </div>
+                    <div class="admin-service-metric">
+                        <span>Guests Today</span>
+                        <strong>{{ today_guest_count }}</strong>
+                    </div>
+                    <div class="admin-service-metric">
+                        <span>Avg. Order Value</span>
+                        <strong>₱{{ "%.0f"|format(average_order_value) }}</strong>
+                    </div>
+                    <div class="admin-service-metric">
+                        <span>Avg. Rating</span>
+                        <strong>{{ "%.1f"|format(average_rating) }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-grid mb-4">
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Upcoming Reservations</h3>
+                    <span class="badge badge-success">{{ upcoming_reservations|length }} scheduled</span>
+                </div>
+                {% if upcoming_reservations %}
+                <div class="admin-stream-list">
+                    {% for reservation in upcoming_reservations %}
+                    <div class="admin-stream-card">
+                        <div class="admin-stream-main">
+                            <strong>{{ reservation.name }}</strong>
+                            <span>{{ reservation.date.strftime('%B %d, %Y') }} at {{ reservation.time.strftime('%I:%M %p') }}</span>
+                            <span>{{ reservation.guests }} guest{% if reservation.guests != 1 %}s{% endif %} • {{ reservation.phone }}</span>
+                        </div>
+                        <div class="admin-stream-meta">
+                            <strong>{{ reservation.status|title }}</strong>
+                            <span class="badge {% if reservation.status == 'pending' %}badge-warning{% else %}badge-success{% endif %}">
+                                {{ reservation.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="analytics-empty">No upcoming reservations in the current queue.</p>
+                {% endif %}
+                <div class="admin-panel-footer">
+                    <a href="{{ url_for('admin.manage_reservations') }}" class="btn btn-sm btn-secondary">Open reservations desk</a>
+                </div>
+            </div>
+
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Recent Orders</h3>
+                    <span class="badge badge-warning">{{ pending_orders }} pending</span>
+                </div>
+                {% if recent_orders %}
+                <div class="admin-stream-list">
+                    {% for order in recent_orders %}
+                    <div class="admin-stream-card">
+                        <div class="admin-stream-main">
+                            <strong>Order #{{ order.id }}</strong>
+                            <span>{{ order.user.name if order.user else 'Guest' }}</span>
+                            <span>{{ order.created_at.strftime('%B %d, %Y - %I:%M %p') }}</span>
+                        </div>
+                        <div class="admin-stream-meta">
+                            <strong>₱{{ "%.0f"|format(order.total) }}</strong>
+                            <span class="badge {% if order.status == 'pending' %}badge-warning{% elif order.status == 'cancelled' %}badge-error{% else %}badge-success{% endif %}">
+                                {{ order.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="analytics-empty">Orders will appear here once customers start checking out.</p>
+                {% endif %}
+                <div class="admin-panel-footer">
+                    <a href="{{ url_for('admin.manage_orders') }}" class="btn btn-sm btn-secondary">Open order queue</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-grid mb-4">
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Business Snapshot</h3>
+                    <span class="badge badge-success">{{ completed_orders }} completed</span>
+                </div>
+                <div class="analytics-metric-grid">
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Total Revenue</span>
+                        <strong>₱{{ "%.0f"|format(total_revenue) }}</strong>
+                    </div>
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Completion Rate</span>
+                        <strong>{{ "%.0f"|format(completion_rate) }}%</strong>
+                    </div>
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Confirmed Reservations</span>
+                        <strong>{{ confirmed_reservations }}</strong>
+                    </div>
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Registered Customers</span>
+                        <strong>{{ total_customers }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Latest Reviews</h3>
+                    {% if recent_reviews %}
+                    <span class="badge badge-success">{{ "%.1f"|format(average_rating) }} avg</span>
+                    {% else %}
+                    <span class="badge badge-warning">No ratings yet</span>
+                    {% endif %}
+                </div>
+                {% if recent_reviews %}
+                <div class="admin-review-list">
+                    {% for review in recent_reviews %}
+                    <div class="admin-review-card">
+                        <div class="admin-review-rating">
+                            <i class="fas fa-star"></i>
+                            {{ review.rating }}/5
+                        </div>
+                        <strong>{{ review.menu_item.name }}</strong>
+                        <div class="admin-review-meta">{{ review.user.name }} • {{ review.created_at.strftime('%b %d, %Y') }}</div>
+                        <p>{{ review.comment or 'Customer left a rating without a written comment.' }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="analytics-empty">Customer feedback will appear here as reviews are submitted.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="analytics-grid mb-4">
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Order Status Breakdown</h3>
+                    <span class="badge badge-warning">{{ pending_orders }} Pending</span>
+                </div>
+                <div class="analytics-list">
+                    {% for status in status_breakdown %}
+                    <div class="analytics-list-row">
+                        <div class="analytics-list-main">
+                            <div class="analytics-list-top">
+                                <strong>{{ status.label }}</strong>
+                                <span>{{ status.count }} orders</span>
+                            </div>
+                            <div class="analytics-bar-track">
+                                <div class="analytics-bar-fill {{ status.badge_class }}" style="width: {{ status.percent }}%;"></div>
+                            </div>
+                        </div>
+                        <span class="badge {{ status.badge_class }}">{{ "%.0f"|format(status.percent) }}%</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Top Selling Items</h3>
+                    <span class="badge badge-success">By Quantity</span>
+                </div>
+                {% if top_items %}
+                <div class="analytics-list">
+                    {% for item in top_items %}
+                    <div class="analytics-list-row">
+                        <div class="analytics-list-main">
+                            <strong>{{ item.item_name }}</strong>
+                            <span>{{ item.total_quantity|int }} sold</span>
+                        </div>
+                        <strong>₱{{ "%.0f"|format(item.total_revenue) }}</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="analytics-empty">Sales data will appear after the first orders come in.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="analytics-grid mb-4">
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Category Performance</h3>
+                    <span class="badge badge-success">Revenue Mix</span>
+                </div>
+                <div class="analytics-list">
+                    {% for category in category_performance %}
+                    <div class="analytics-list-row">
+                        <div class="analytics-list-main">
+                            <strong>{{ category.category_icon }} {{ category.category_name }}</strong>
+                            <span>{{ category.total_quantity|int }} items sold</span>
+                        </div>
+                        <strong>₱{{ "%.0f"|format(category.total_revenue) }}</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="analytics-panel">
+                <div class="analytics-panel-header">
+                    <h3>Capacity Snapshot</h3>
+                    <span class="badge badge-success">{{ available_tables }} tables ready</span>
+                </div>
+                <div class="analytics-metric-grid">
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Available Tables</span>
+                        <strong>{{ available_tables }}/{{ total_tables }}</strong>
+                    </div>
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Seat Capacity</span>
+                        <strong>{{ seating_capacity }}</strong>
+                    </div>
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Confirmed Reservations</span>
+                        <strong>{{ confirmed_reservations }}</strong>
+                    </div>
+                    <div class="analytics-metric-card">
+                        <span class="analytics-metric-label">Registered Customers</span>
+                        <strong>{{ total_customers }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-panel mb-4">
+            <div class="analytics-panel-header">
+                <h3>Last 7 Days Revenue</h3>
+                <span class="badge badge-success">Daily Trend</span>
+            </div>
+            <div class="analytics-day-list">
+                {% for day in sales_by_day %}
+                <div class="analytics-day-row">
+                    <div class="analytics-day-label">
+                        <strong>{{ day.label }}</strong>
+                        <span>{{ day.full_label }}</span>
+                    </div>
+                    <div class="analytics-day-bar">
+                        <div class="analytics-bar-track">
+                            <div class="analytics-bar-fill badge-success" style="width: {{ day.bar_width }}%;"></div>
+                        </div>
+                    </div>
+                    <div class="analytics-day-meta">
+                        <strong>₱{{ "%.0f"|format(day.revenue) }}</strong>
+                        <span>{{ day.order_count }} order{% if day.order_count != 1 %}s{% endif %}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="dashboard-charts">
+            <div class="chart-panel">
+                <h3><i class="fas fa-chart-pie"></i> Orders by Status</h3>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-panel">
+                <h3><i class="fas fa-chart-bar"></i> Revenue by Category</h3>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const statusData = {
+    labels: [{% for s in status_breakdown %}'{{ s.label }}',{% endfor %}],
+    datasets: [{
+        data: [{% for s in status_breakdown %}{{ s.count }},{% endfor %}],
+        backgroundColor: ['#ffc107', '#28a745', '#6f4e37', '#dc3545']
+    }]
+};
+
+const categoryLabels = [{% for c in category_performance %}'{{ c.category_icon }} {{ c.category_name }}',{% endfor %}];
+const categoryData = [{% for c in category_performance %}{{ c.total_revenue }},{% endfor %}];
+
+new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: statusData,
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+
+new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+    data: {
+        labels: categoryLabels,
+        datasets: [{
+            label: 'Revenue (₱)',
+            data: categoryData,
+            backgroundColor: '#6f4e37',
+            borderRadius: 8
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+setTimeout(() => window.location.reload(), 30000);
+</script>
+{% endblock %}

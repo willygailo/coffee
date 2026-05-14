@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Cart - Restaurant{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2>Your Cart</h2>
+            <p>Review your items before checkout</p>
+        </div>
+        
+        {% if items %}
+        <div class="cart-page">
+            <div class="cart-table-shell">
+                <table class="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Price</th>
+                            <th>Quantity</th>
+                            <th>Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in items %}
+                        <tr class="cart-item">
+                            <td class="cart-item-primary">
+                                <div class="d-flex align-center gap-2">
+                                    <div class="cart-item-image">
+                                        <img src="{{ resolve_menu_image(entry.item) }}" alt="{{ entry.item.name }}" loading="lazy" decoding="async" fetchpriority="low" width="80" height="80" onerror="this.onerror=null;this.src='{{ placeholder_menu_image(entry.item) }}';">
+                                    </div>
+                                    <div>
+                                        <div class="cart-item-name">{{ entry.item.name }}</div>
+                                        <div class="cart-item-price">₱{{ "%.0f"|format(entry.item.price) }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td data-label="Price">₱{{ "%.0f"|format(entry.item.price) }}</td>
+                            <td data-label="Quantity">
+                                <form action="{{ url_for('order.update_cart') }}" method="POST" class="quantity-control">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="item_id" value="{{ entry.item.id }}">
+                                    <button type="submit" name="quantity" value="{{ entry.quantity - 1 }}" class="quantity-btn">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <span class="quantity-value">{{ entry.quantity }}</span>
+                                    <button type="submit" name="quantity" value="{{ entry.quantity + 1 }}" class="quantity-btn">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </form>
+                            </td>
+                            <td data-label="Total" class="cart-item-subtotal">₱{{ "%.0f"|format(entry.item.price * entry.quantity) }}</td>
+                            <td>
+                                <form action="{{ url_for('order.update_cart') }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="item_id" value="{{ entry.item.id }}">
+                                    <input type="hidden" name="quantity" value="0">
+                                    <button type="submit" class="cart-remove-btn" aria-label="Remove {{ entry.item.name }} from cart">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="cart-summary">
+                <h3>Order Summary</h3>
+                <div class="cart-summary-row">
+                    <span>Subtotal</span>
+                    <span>₱{{ "%.0f"|format(subtotal) }}</span>
+                </div>
+                <div class="cart-summary-row">
+                    <span>Delivery</span>
+                    <span>₱{{ "%.0f"|format(delivery_fee) }}</span>
+                </div>
+                <div class="cart-summary-row total">
+                    <span>Total</span>
+                    <span>₱{{ "%.0f"|format(grand_total) }}</span>
+                </div>
+                <a href="{{ url_for('order.checkout') }}" class="btn btn-primary btn-block mt-3">
+                    <i class="fas fa-credit-card"></i> Proceed to Checkout
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-shopping-cart"></i>
+            <h3>Your cart is empty</h3>
+            <p>Add some delicious items from our menu!</p>
+            <a href="{{ url_for('menu.index') }}" class="btn btn-primary">Browse Menu</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

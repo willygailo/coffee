@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.name }} - Restaurant{% endblock %}
+
+{% block extra_css %}
+<style>
+.review-card {
+    padding: 16px;
+    border-bottom: 1px solid var(--light-gray);
+}
+.review-card:last-child {
+    border-bottom: none;
+}
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.review-user {
+    font-weight: 600;
+}
+.review-rating {
+    color: var(--warning);
+}
+.review-date {
+    font-size: 12px;
+    color: var(--gray);
+}
+.review-comment {
+    color: var(--dark-secondary);
+    font-size: 14px;
+}
+.rating-stars {
+    display: flex;
+    gap: 4px;
+    font-size: 24px;
+}
+.rating-stars i {
+    cursor: pointer;
+    color: var(--light-gray);
+    transition: var(--transition);
+}
+.rating-stars i:hover,
+.rating-stars i.active {
+    color: var(--warning);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="details-card">
+            <div class="details-card-image">
+                <img src="{{ resolve_menu_image(item) }}" alt="{{ item.name }}" loading="eager" decoding="async" fetchpriority="high" width="960" height="630" onerror="this.onerror=null;this.src='{{ placeholder_menu_image(item) }}';">
+            </div>
+
+            <div class="details-card-body">
+                <div class="details-category">{{ item.category.name if item.category else 'Menu Item' }}</div>
+                <h2>{{ item.name }}</h2>
+                <div class="rating-display mb-2" id="rating-display">
+                    <span class="review-rating" style="font-size: 18px;">
+                        <i class="fas fa-star"></i> <span id="avg-rating">...</span>
+                    </span>
+                    <span class="text-muted" style="font-size: 14px;">(<span id="review-count">0</span> reviews)</span>
+                </div>
+                <p class="details-description">{{ item.description or 'Freshly prepared and ready to order.' }}</p>
+                <div class="price mb-3">₱{{ "%.0f"|format(item.price) }}</div>
+
+                <div class="details-actions">
+                    {% if current_user.is_authenticated %}
+                    <form action="{{ url_for('order.add_to_cart') }}" method="POST" class="add-to-cart-form" data-add-to-cart="true" data-item-name="{{ item.name }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                        <div class="quantity-stepper" role="group" aria-label="Quantity selector for {{ item.name }}">
+                            <button type="button" class="quantity-step-btn" data-step="-1" aria-label="Decrease quantity">-</button>
+                            <input type="number" name="quantity" value="1" min="1" max="10" class="quantity-input" inputmode="numeric">
+                            <button type="button" class="quantity-step-btn" data-step="1" aria-label="Increase quantity">+</button>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add to Cart
+                        </button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login to Order</a>
+                    {% endif %}
+                    <a href="{{ url_for('menu.index', category=item.category_id) if item.category_id else url_for('menu.index') }}" class="btn btn-outline">Back to Menu</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h3 class="mb-3">Reviews</h3>
+                
+                {% if current_user.is_authenticated %}
+                <div class="mb-4 p-3" style="background: var(--light-gray); border-radius: var(--radius-sm);">
+                    <h4 class="mb-2">Write a Review</h4>
+                    <div class="rating-stars mb-2" id="rating-stars">
+                        <i class="fas fa-star" data-rating="1"></i>
+                        <i class="fas fa-star" data-rating="2"></i>
+                        <i class="fas fa-star" data-rating="3"></i>
+                        <i class="fas fa-star" data-rating="4"></i>
+                        <i class="fas fa-star" data-rating="5"></i>
+                    </div>
+                    <textarea class="form-control mb-2" id="review-comment" placeholder="Share your experience..."></textarea>
+                    <button class="btn btn-primary" onclick="submitReview({{ item.id }})">Submit Review</button>
+                </div>
+                {% else %}
+                <p class="mb-4"><a href="{{ url_for('auth.login') }}">Login</a> to write a review.</p>
+                {% endif %}
+
+                <div id="reviews-list">
+                    <p class="text-muted">Loading reviews...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+let selectedRating = 5;
+document.querySelectorAll('#rating-stars i').forEach(star => {
+    star.addEventListener('click', function() {
+        selectedRating = parseInt(this.dataset.rating);
+        updateStars(selectedRating);
+    });
+    star.addEventListener('mouseenter', function() {
+        updateStars(parseInt(this.dataset.rating));
+    });
+    star.addEventListener('mouseleave', function() {
+        updateStars(selectedRating);
+    });
+});
+
+function updateStars(rating) {
+    document.querySelectorAll('#rating-stars i').forEach((star, index) => {
+        star.classList.toggle('active', index < rating);
+    });
+}
+
+function submitReview(itemId) {
+    const comment = document.getElementById('review-comment').value;
+    fetch(`/api/menu/${itemId}/reviews`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({rating: selectedRating, comment: comment})
+    }).then(res => res.json()).then(data => {
+        if (data.success) {
+            loadReviews(itemId);
+            document.getElementById('review-comment').value = '';
+        } else {
+            alert(data.error || 'Error submitting review');
+        }
+    });
+}
+
+function loadReviews(itemId) {
+    fetch(`/api/menu/${itemId}/reviews`).then(res => res.json()).then(reviews => {
+        const container = document.getElementById('reviews-list');
+        if (reviews.length === 0) {
+            container.innerHTML = '<p class="text-muted">No reviews yet. Be the first!</p>';
+            return;
+        }
+        container.innerHTML = reviews.map(r => `
+            <div class="review-card">
+                <div class="review-header">
+                    <span class="review-user">${r.user_name}</span>
+                    <span class="review-rating">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+                </div>
+                <div class="review-date">${r.created_at}</div>
+                ${r.comment ? `<p class="review-comment mt-2">${r.comment}</p>` : ''}
+            </div>
+        `).join('');
+    });
+}
+
+function loadRating(itemId) {
+    fetch(`/api/menu/${itemId}/rating`).then(res => res.json()).then(data => {
+        document.getElementById('avg-rating').textContent = data.average;
+        document.getElementById('review-count').textContent = data.count;
+    });
+}
+
+loadRating({{ item.id }});
+loadReviews({{ item.id }});
+updateStars(5);
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Menu - Admin{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2><i class="fas fa-utensils"></i> Manage Menu</h2>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-body">
+                <h3 class="mb-3">Add New Item</h3>
+                <form method="POST" action="{{ url_for('admin.manage_menu') }}" class="grid-2 gap-2" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Price (₱)</label>
+                        <input type="number" name="price" class="form-control" step="1" required>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="form-label">Description</label>
+                        <input type="text" name="description" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        <select name="category_id" class="form-control" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Local Image File</label>
+                        <input type="text" name="image" class="form-control" placeholder="latte.jpg or images/menu/latte.jpg">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Upload JPG/PNG</label>
+                        <input type="file" name="image_file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif,.svg">
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <small class="text-muted">Use a local filename/path from <code>frontend/static/images</code> or upload a file. External image URLs are disabled for faster loading.</small>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <button type="submit" class="btn btn-primary btn-block">Add Item</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <h3 class="mb-3">Current Menu</h3>
+        <div class="menu-grid">
+            {% for item in items %}
+            <div class="menu-item">
+                <div class="menu-item-image">
+                    <img src="{{ resolve_menu_image(item) }}" alt="{{ item.name }}" loading="lazy" decoding="async" fetchpriority="low" width="640" height="420" onerror="this.onerror=null;this.src='{{ placeholder_menu_image(item) }}';">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-category">{{ item.category.name if item.category else 'Uncategorized' }}</div>
+                    <h3 class="menu-item-title">{{ item.name }}</h3>
+                    <p class="menu-item-desc">{{ item.description }}</p>
+                    <div class="menu-item-footer">
+                        <span class="menu-item-price">₱{{ "%.0f"|format(item.price) }}</span>
+                        <div class="d-flex gap-1">
+                            <button
+                                type="button"
+                                class="btn btn-sm js-edit-menu-item"
+                                style="background: var(--primary); color: white;"
+                                data-edit-url="{{ url_for('admin.edit_menu_item', item_id=item.id) }}"
+                                data-name="{{ item.name|e }}"
+                                data-description="{{ (item.description or '')|e }}"
+                                data-price="{{ item.price }}"
+                                data-category-id="{{ item.category_id or '' }}"
+                                data-image="{{ (item.image or '')|e }}"
+                                data-is-available="{{ 'true' if item.is_available else 'false' }}"
+                            >
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <a href="{{ url_for('admin.delete_menu_item', item_id=item.id) }}" class="btn btn-sm" style="background: var(--error); color: white;" onclick="return confirm('Delete this item?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div id="editModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeEditModal()">&times;</span>
+        <h3 class="mb-3">Edit Menu Item</h3>
+        <form method="POST" id="editForm" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Name</label>
+                <input type="text" name="name" id="editNameInput" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Price (₱)</label>
+                <input type="number" name="price" id="editPrice" class="form-control" step="1" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" name="description" id="editDescription" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category_id" id="editCategory" class="form-control" required>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Local Image File</label>
+                <input type="text" name="image" id="editImage" class="form-control" placeholder="latte.jpg or images/menu/latte.jpg">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Upload New JPG/PNG</label>
+                <input type="file" name="image_file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif,.svg">
+            </div>
+            <div class="form-group">
+                <label class="form-label">
+                    <input type="checkbox" name="is_available" id="editAvailable" checked> Available
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Update Item</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const editModal = document.getElementById('editModal');
+const editForm = document.getElementById('editForm');
+const editNameInput = document.getElementById('editNameInput');
+const editDescription = document.getElementById('editDescription');
+const editPrice = document.getElementById('editPrice');
+const editCategory = document.getElementById('editCategory');
+const editImage = document.getElementById('editImage');
+const editAvailable = document.getElementById('editAvailable');
+const editImageFile = editForm.querySelector('input[name="image_file"]');
+
+function openEditModal(button) {
+    editForm.action = button.dataset.editUrl;
+    editNameInput.value = button.dataset.name || '';
+    editDescription.value = button.dataset.description || '';
+    editPrice.value = button.dataset.price || '';
+    editCategory.value = button.dataset.categoryId || '';
+    editImage.value = button.dataset.image || '';
+    editAvailable.checked = button.dataset.isAvailable === 'true';
+    if (editImageFile) {
+        editImageFile.value = '';
+    }
+    editModal.style.display = 'block';
+}
+
+function closeEditModal() {
+    editModal.style.display = 'none';
+}
+
+document.querySelectorAll('.js-edit-menu-item').forEach((button) => {
+    button.addEventListener('click', () => openEditModal(button));
+});
+
+window.addEventListener('click', (event) => {
+    if (event.target === editModal) {
+        closeEditModal();
+    }
+});
+</script>
+{% endblock %}

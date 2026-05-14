@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Reservations - Restaurant{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2>Book a Table</h2>
+            <p>Book your table for lunch, dinner, or a special gathering.</p>
+        </div>
+        
+        <div class="reservation-form">
+            <form method="POST" action="{{ url_for('reservation.create') }}" id="reservationForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="Your name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="Your phone number" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Number of Guests</label>
+                    <select name="guests" id="guestsSelect" class="form-control" required>
+                        <option value="">Select guests</option>
+                        <option value="1">1 Person</option>
+                        <option value="2">2 People</option>
+                        <option value="3">3 People</option>
+                        <option value="4">4 People</option>
+                        <option value="5">5 People</option>
+                        <option value="6">6 People</option>
+                        <option value="7">7 People</option>
+                        <option value="8">8 People</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="date" id="dateInput" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Time</label>
+                    <input type="time" name="time" id="timeInput" class="form-control" required>
+                </div>
+                
+                <div id="availabilityMessage" class="mb-2" style="display: none;"></div>
+                
+                <div class="form-group">
+                    <label class="form-label">Notes (Optional)</label>
+                    <textarea name="notes" class="form-control" placeholder="Special requests, seating preferences, or occasion details"></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-calendar-check"></i> Confirm Reservation
+                </button>
+            </form>
+        </div>
+</div>
+</div>
+
+<script>
+const dateInput = document.querySelector('input[name="date"]');
+const today = new Date().toISOString().split('T')[0];
+dateInput.setAttribute('min', today);
+
+const form = document.getElementById('reservationForm');
+const guestsSelect = document.getElementById('guestsSelect');
+const dateInput2 = document.getElementById('dateInput');
+const timeInput = document.getElementById('timeInput');
+const availabilityMessage = document.getElementById('availabilityMessage');
+const submitButton = form.querySelector('button[type="submit"]');
+let reservationAvailable = null;
+
+function checkAvailability() {
+    const guests = guestsSelect.value;
+    const date = dateInput2.value;
+    const time = timeInput.value;
+    
+    if (!guests || !date || !time) {
+        availabilityMessage.style.display = 'none';
+        reservationAvailable = null;
+        submitButton.disabled = false;
+        return;
+    }
+    
+    fetch('{{ url_for("reservation.check_availability") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `guests=${guests}&date=${date}&time=${time}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        availabilityMessage.style.display = 'block';
+        reservationAvailable = data.available;
+        submitButton.disabled = !data.available;
+        if (data.available) {
+            availabilityMessage.className = 'mb-2 alert alert-success';
+            availabilityMessage.innerHTML = '<i class="fas fa-check-circle"></i> ' + data.message;
+        } else {
+            availabilityMessage.className = 'mb-2 alert alert-error';
+            availabilityMessage.innerHTML = '<i class="fas fa-times-circle"></i> ' + data.message;
+        }
+    })
+    .catch(() => {
+        reservationAvailable = null;
+        submitButton.disabled = false;
+        availabilityMessage.style.display = 'block';
+        availabilityMessage.className = 'mb-2 alert alert-error';
+        availabilityMessage.innerHTML = '<i class="fas fa-times-circle"></i> Unable to check reservation availability right now.';
+    });
+}
+
+guestsSelect.addEventListener('change', checkAvailability);
+dateInput2.addEventListener('change', checkAvailability);
+timeInput.addEventListener('change', checkAvailability);
+
+form.addEventListener('submit', (event) => {
+    if (reservationAvailable === false) {
+        event.preventDefault();
+        return;
+    }
+
+    event.preventDefault();
+
+    const originalButtonHtml = submitButton.innerHTML;
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+    fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+    })
+    .then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            throw new Error(payload.error || 'Unable to create reservation right now.');
+        }
+        return payload;
+    })
+    .then((payload) => {
+        availabilityMessage.style.display = 'block';
+        availabilityMessage.className = 'mb-2 alert alert-success';
+        availabilityMessage.innerHTML = `<i class="fas fa-check-circle"></i> ${payload.message} Reservation #${payload.reservation_id}`;
+        showReservationToast(`Reservation #${payload.reservation_id} created successfully.`);
+
+        form.reset();
+        reservationAvailable = null;
+    })
+    .catch((error) => {
+        availabilityMessage.style.display = 'block';
+        availabilityMessage.className = 'mb-2 alert alert-error';
+        availabilityMessage.innerHTML = `<i class="fas fa-times-circle"></i> ${error.message}`;
+        showReservationToast(error.message, true);
+    })
+    .finally(() => {
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalButtonHtml;
+    });
+});
+
+function showReservationToast(message, isError = false) {
+    let container = document.getElementById('cartToastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'cartToastContainer';
+        container.className = 'cart-toast-container';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `cart-toast ${isError ? 'cart-toast-error' : ''}`.trim();
+    const messageEl = document.createElement('div');
+    messageEl.className = 'cart-toast-message';
+    messageEl.textContent = message;
+    toast.appendChild(messageEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'cart-toast-actions';
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'btn btn-outline btn-sm';
+    closeButton.textContent = 'Close';
+    closeButton.addEventListener('click', () => toast.remove());
+    actions.appendChild(closeButton);
+    toast.appendChild(actions);
+
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 6000);
+}
+</script>
+{% endblock %}

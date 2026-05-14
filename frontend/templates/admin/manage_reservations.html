@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Reservations - Admin{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="container">
+        <div class="section-title">
+            <h2><i class="fas fa-calendar-check"></i> Reservations</h2>
+            <p>
+                Live desk updates are enabled.
+                <span id="reservationLiveStatus" class="badge badge-success">Syncing...</span>
+            </p>
+        </div>
+        
+        <div id="reservationList" class="gap-2">
+            {% if reservations %}
+            {% for res in reservations %}
+            <div class="order-card" data-reservation-id="{{ res.id }}">
+                <div class="order-header">
+                    <div>
+                        <div class="order-id">Reservation #{{ res.id }}</div>
+                        {% if res.created_at %}
+                        <div class="order-date">Booked on {{ res.created_at.strftime('%B %d, %Y - %I:%M %p') }}</div>
+                        {% endif %}
+                        <div class="order-date">{{ res.date.strftime('%B %d, %Y') }} at {{ res.time.strftime('%I:%M %p') }}</div>
+                        <div class="order-date">Name: {{ res.name }}</div>
+                        <div class="order-date">Phone: {{ res.phone }}</div>
+                        <div class="order-date">Guests: {{ res.guests }}</div>
+                    </div>
+                    <span class="badge {% if res.status == 'pending' %}badge-warning{% elif res.status == 'cancelled' %}badge-error{% else %}badge-success{% endif %}">
+                        {{ res.status|title }}
+                    </span>
+                </div>
+                
+                {% if res.notes %}
+                <p class="mt-2"><strong>Notes:</strong> {{ res.notes }}</p>
+                {% endif %}
+                
+                <form method="POST" action="{{ url_for('admin.update_reservation', res_id=res.id) }}" class="reservation-admin-actions mt-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="status" class="form-control">
+                        <option value="pending" {% if res.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="confirmed" {% if res.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                        <option value="completed" {% if res.status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="cancelled" {% if res.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                </form>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+
+        <div id="reservationEmptyState" class="empty-state" {% if reservations %}style="display: none;"{% endif %}>
+            <i class="fas fa-calendar-xmark"></i>
+            <h3>No reservations</h3>
+        </div>
+
+        {% if pagination and pagination.pages > 1 %}
+        <div class="pagination">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.manage_reservations', page=pagination.prev_num) }}" class="btn btn-secondary">&laquo; Previous</a>
+            {% endif %}
+            <span class="pagination-info">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+            {% if pagination.has_next %}
+            <a href="{{ url_for('admin.manage_reservations', page=pagination.next_num) }}" class="btn btn-secondary">Next &raquo;</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const reservationList = document.getElementById('reservationList');
+const reservationEmptyState = document.getElementById('reservationEmptyState');
+const reservationLiveStatus = document.getElementById('reservationLiveStatus');
+const liveUrl = '{{ url_for("admin.reservations_live") }}';
+const updateReservationActionBase = '{{ url_for("admin.update_reservation", res_id=0) }}';
+
+let highestKnownReservationId = 0;
+document.querySelectorAll('[data-reservation-id]').forEach((card) => {
+    const id = Number.parseInt(card.dataset.reservationId || '0', 10);
+    if (id > highestKnownReservationId) {
+        highestKnownReservationId = id;
+    }
+});
+
+let lastSnapshot = '';
+
+const escapeHtml = (value) => {
+    return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+};
+
+const statusBadgeClass = (status) => {
+    if (status === 'pending') {
+        return 'badge-warning';
+    }
+    if (status === 'cancelled') {
+        return 'badge-error';
+    }
+    return 'badge-success';
+};
+
+const optionTag = (value, current, label) => {
+    return `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
+};
+
+const reservationCardTemplate = (reservation) => {
+    const notesSection = reservation.notes
+        ? `<p class="mt-2"><strong>Notes:</strong> ${escapeHtml(reservation.notes)}</p>`
+        : '';
+
+    return `
+        <div class="order-card" data-reservation-id="${reservation.id}">
+            <div class="order-header">
+                <div>
+                    <div class="order-id">Reservation #${reservation.id}</div>
+                    ${reservation.created_label ? `<div class="order-date">Booked on ${escapeHtml(reservation.created_label)}</div>` : ''}
+                    <div class="order-date">${escapeHtml(reservation.date_label)} at ${escapeHtml(reservation.time_label)}</div>
+                    <div class="order-date">Name: ${escapeHtml(reservation.name)}</div>
+                    <div class="order-date">Phone: ${escapeHtml(reservation.phone)}</div>
+                    <div class="order-date">Guests: ${reservation.guests}</div>
+                </div>
+                <span class="badge ${statusBadgeClass(reservation.status)}">${escapeHtml(String(reservation.status || '')).replace(/^./, (ch) => ch.toUpperCase())}</span>
+            </div>
+            ${notesSection}
+            <form method="POST" action="${updateReservationActionBase.replace(/0$/, String(reservation.id))}" class="reservation-admin-actions mt-3">
+                <select name="status" class="form-control">
+                    ${optionTag('pending', reservation.status, 'Pending')}
+                    ${optionTag('confirmed', reservation.status, 'Confirmed')}
+                    ${optionTag('completed', reservation.status, 'Completed')}
+                    ${optionTag('cancelled', reservation.status, 'Cancelled')}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </form>
+        </div>
+    `;
+};
+
+const showAdminLiveToast = (message) => {
+    let container = document.getElementById('cartToastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'cartToastContainer';
+        container.className = 'cart-toast-container';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = 'cart-toast';
+    toast.innerHTML = `
+        <div class="cart-toast-message">${escapeHtml(message)}</div>
+        <div class="cart-toast-actions">
+            <button type="button" class="btn btn-outline btn-sm">Close</button>
+        </div>
+    `;
+    const closeButton = toast.querySelector('button');
+    closeButton.addEventListener('click', () => toast.remove());
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 7000);
+};
+
+const renderReservations = (reservations) => {
+    if (!reservations.length) {
+        reservationList.innerHTML = '';
+        reservationEmptyState.style.display = '';
+        return;
+    }
+
+    reservationList.innerHTML = reservations.map(reservationCardTemplate).join('');
+    reservationEmptyState.style.display = 'none';
+};
+
+const makeSnapshot = (reservations) => {
+    return JSON.stringify(
+        reservations.map((reservation) => [
+            reservation.id,
+            reservation.status,
+            reservation.date_label,
+            reservation.time_label,
+            reservation.guests,
+            reservation.notes,
+        ])
+    );
+};
+
+const updateLiveStatus = (text, isHealthy) => {
+    reservationLiveStatus.textContent = text;
+    reservationLiveStatus.className = isHealthy ? 'badge badge-success' : 'badge badge-error';
+};
+
+const syncReservations = async () => {
+    try {
+        const response = await fetch(liveUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        if (!response.ok) {
+            throw new Error('Unable to fetch reservation updates.');
+        }
+
+        const data = await response.json();
+        const reservations = Array.isArray(data.reservations) ? data.reservations : [];
+        const snapshot = makeSnapshot(reservations);
+
+        const newReservations = reservations.filter((reservation) => reservation.id > highestKnownReservationId);
+        if (newReservations.length > 0) {
+            highestKnownReservationId = Math.max(
+                highestKnownReservationId,
+                ...newReservations.map((reservation) => reservation.id)
+            );
+            showAdminLiveToast(`New reservation received: #${newReservations[0].id} - ${newReservations[0].name}`);
+        }
+
+        if (snapshot !== lastSnapshot) {
+            renderReservations(reservations);
+            lastSnapshot = snapshot;
+        }
+
+        updateLiveStatus(`Live • ${data.updated_at || 'Updated'}`, true);
+    } catch (error) {
+        updateLiveStatus('Live paused (reconnecting...)', false);
+    }
+};
+
+syncReservations();
+setInterval(syncReservations, 5000);
+</script>
+{% endblock %}
